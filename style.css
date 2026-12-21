@@ -1,10 +1,4 @@
 *{box-sizing:border-box} [hidden]{display:none!important}
-#gate{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 55% 0%,#e7e5ff,transparent 65%)}
-#gate .access{max-width:460px;padding:clamp(22px,5vw,38px);box-shadow:0 12px 50px #3021790d}
-.access h1{font-size:1.5rem;margin:28px 0 8px}.access p{color:#535b72;line-height:1.75}
-.access form,.access #again{margin-top:23px}.access label{font-weight:600;font-size:.93rem}
-.access input,.access button{display:block;width:100%;font-size:1rem;margin-top:9px;min-height:48px}
-.access .safety{border-top:1px solid #e6e6f1;margin-top:22px;padding-top:16px;color:var(--sub);font-size:.86rem}
 #years{display:flex;align-items:stretch;overflow:auto;gap:9px;padding:4px 20px 17px}
 #years button,#years .alltime{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;white-space:nowrap;padding:9px 15px;font-size:.88rem;gap:1px;flex:1}
 #years .alltime{background:#f3f2fa;border-radius:11px}#years .num{font-size:1.05rem}#years .chosen{border-color:#6851d4;background:#faf9ff}

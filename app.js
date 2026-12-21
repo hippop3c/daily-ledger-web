@@ -1,5 +1,6 @@
 (()=>{
 'use strict';
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const paths={
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -38,7 +39,8 @@ const human=p=>p.length===4?p+' 年':p.slice(0,4)+' 年 '+Number(p.slice(5))+' �
 const firstDate=()=>period===today().slice(0,7)?today():period+'-01';
 function announce(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('toast').hidden=true,3000)}
 function warning(s=''){$('warn').textContent=s;$('warn').hidden=!s;$('sync').classList.toggle('bad',!!s);$('state').textContent=s?'重新連線':'已同步'}
-let sync,checkOnClose=false;
+const sync=LedgerSync;
+let checkOnClose=false;
 const api=op=>op?sync.save(book,op):sync.read(book);
 async function refresh(manual=false){
  if(!book||!sync||reading||saving||$('dialog').open)return;
@@ -226,7 +228,7 @@ $('form').onsubmit=async e=>{
   if(data.op==='put'){period=data.date.slice(0,7);if(site)site=data.city}
   if(data.op==='venue'&&draft){render();restore(book.cities.at(-1).city);return}
   if(data.op==='venue'){site=book.cities.at(-1).city}
-  render();announce(data.op==='remove'?'紀錄已刪除':'已儲存至私人雲端');
+  render();announce(data.op==='remove'?'紀錄已刪除':'已儲存並同步至共用帳本');
  }catch(err){
   $('message').textContent=err.message;$('message').hidden=false;
   if(['conflict','uncertain'].includes(err.code))checkOnClose=true;
@@ -237,7 +239,7 @@ dlg.oncancel=e=>{if(saving)e.preventDefault()};
 dlg.onclose=()=>{if(checkOnClose){checkOnClose=false;refresh(true)}};
 $('close').onclick=()=>{if(!saving)dlg.close()};
 $('hide').onclick=()=>{masked=!masked;render()};
-$('sync').onclick=()=>refresh(true);
+$('sync').onclick=()=>book?refresh(true):openBook();
 $('new').onclick=()=>edit();
 $('period').onchange=()=>{if($('period').validity.valid&&$('period').value){period=$('period').value;render()}};
 $('venue').onchange=()=>{site=$('venue').value;render()};
@@ -270,60 +272,25 @@ $('download').onclick=()=>{
  const url=URL.createObjectURL(new Blob(['\ufeff',a.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const link=document.createElement('a');link.href=url;link.download='盈虧手帳-'+today()+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 };
-let loading=false;
-const keyPattern=/^#k=([\w-]{43})$/;
-const gate=(message,retry=false)=>{
- $('accessHelp').textContent=message;
- $('unlock').hidden=false;$('again').hidden=!retry;
-};
 async function openBook(){
- if(loading||book)return;
- if(window.top!==window.self){$('accessHelp').textContent='請在瀏覽器中直接開啟專屬連結。';return}
- const secret=location.hash.match(keyPattern)?.[1];
- if(!secret){
-   if(location.hash)gate('專屬連結格式有誤，請重新掃描配對卡。');
-   else $('unlock').hidden=false;
-   return;
- }
- loading=true;
- $('accessHelp').textContent='正在安全連線，讀取你的帳本…';
- $('again').hidden=$('unlock').hidden=true;
+ if(reading||book)return;
+ reading=true;
+ $('busy').hidden=false;
+ $('state').textContent='連線中';
  try{
-  if(!globalThis.crypto?.subtle){gate('請以新版 Safari、Chrome 或 Edge 開啟專屬連結。');return}
-  sync=await LedgerSync.connect(secret);
   book=await sync.read();
-  render();warning();$('gate').hidden=true;$('account').hidden=false;
+  render();warning();
  }catch(e){
-  book=sync=undefined;
-  gate(e.code?e.message:'無法開啟帳本，請確認網路後再試。',e.code!=='denied');
- }finally{loading=false}
+  book=undefined;
+  warning('無法載入共用帳本，請按上方雲朵重新連線。');
+  $('busy').hidden=true;
+ }finally{reading=false}
 }
-$('unlock').onsubmit=e=>{
- e.preventDefault();
- const text=$('linkInput').value.trim();
- $('linkInput').value='';
- let hash='#k='+text;
- if(!keyPattern.test(hash)){
-  try{
-   const url=new URL(text);
-   if(url.origin===location.origin&&url.pathname===location.pathname)hash=url.hash;
-  }catch{}
- }
- if(!keyPattern.test(hash)){gate('請貼上完整的專屬連結，或重新掃描配對卡。');return}
- history.replaceState(null,'',location.pathname+hash);
- openBook();
-};
-$('again').onclick=openBook;
-$('lock').onclick=()=>{
- if(saving)return;
- history.replaceState(null,'',location.pathname);
- location.reload();
-};
-window.addEventListener('hashchange',()=>location.reload());
-window.addEventListener('focus',()=>refresh());
-window.addEventListener('online',()=>book?refresh():openBook());
-window.addEventListener('offline',()=>{if(book)warning('網路已中斷。重新連線後再儲存。')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-setInterval(()=>{if(!document.hidden&&navigator.onLine)refresh()},15000);
+const update=()=>book?refresh():openBook();
+window.addEventListener('focus',update);
+window.addEventListener('online',update);
+window.addEventListener('offline',()=>warning('網路已中斷。重新連線後再儲存。'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+setInterval(()=>{if(!document.hidden&&navigator.onLine)update()},15000);
 openBook();
 })();
