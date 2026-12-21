@@ -81,9 +81,11 @@ function calendar(){
    if(masked)return '••';
    const value=Math.abs(n)/100;
    if(value<(narrow?1000:10000))return amount(n);
-   const [unit,suffix]=value>=1e12?[1e12,'兆']:value>=1e8?[1e8,'億']:value>=1e4?[1e4,'萬']:[1e3,'千'];
-   const scaled=value/unit;
-   return (n<0?'−':'+')+Number(scaled.toFixed(narrow&&scaled>=100?0:1))+suffix;
+   const sign=n<0?'−':'+';
+   for(const [unit,suffix,limit] of [[1e3,'千',10],[1e4,'萬',10000],[1e8,'億',10000],[1e12,'兆',Infinity]]){
+     const scaled=value/unit,rounded=Number(scaled.toFixed(narrow&&scaled>=100?0:1));
+     if(rounded<limit)return sign+rounded+suffix;
+   }
  };
  let html='日一二三四五六'.split('').map(s=>'<span>'+s+'</span>').join('')+'<div></div>'.repeat(start);
  for(let d=1;d<=len;d++){
