@@ -1,0 +1,9 @@
+# This project publishes the client only.
+*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/app.js
+!/sync.js
+!/ledger.js
+!/style.css

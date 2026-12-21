@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6fa"><title>盈虧手帳 · 每日報表</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://ledger-sync-p7t3x.hippop3c.chatgpt.site; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%235742cf'/%3E%3Cpath d='M10 12v13M18 8v13M26 15v10' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='27' r='2' fill='%23c6bcff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gate">
+<section class="card access" aria-labelledby="accessTitle">
+<div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#5742cf" rx="11"/><path d="M10 12v13M18 8v13M26 15v10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="18" cy="27" r="2" fill="#c6bcff"/></svg>盈虧手帳</div>
+<h1 id="accessTitle">開啟私人帳本</h1>
+<p id="accessHelp" role="status">請開啟電腦桌面的「盈虧手帳－手機配對」。手機掃描 QR Code，電腦按「開啟盈虧手帳」即可。</p>
+<form id="unlock" hidden autocomplete="off">
+<label for="linkInput">或貼上專屬連結</label>
+<input type="password" autocomplete="off" spellcheck="false" id="linkInput" required placeholder="專屬連結或配對碼" maxlength="200">
+<button class="primary" type="submit">開啟手帳</button>
+</form>
+<button class="primary" id="again" hidden>重新連線</button>
+<p class="safety">請將專屬連結加入私人書籤。持有連結的人可以查看及編輯帳本，請勿分享。</p>
+<noscript>請啟用 JavaScript 後重新載入。</noscript>
+</section>
+</div>
+<div id="account" hidden>
+<header><div class="wrap bar">
+<div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#5742cf" rx="11"/><path d="M10 12v13M18 8v13M26 15v10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="18" cy="27" r="2" fill="#c6bcff"/></svg>盈虧手帳</div>
+<nav aria-label="檢視報表"><button data-tab="home" class="active"><i data-ico="grid"></i>報表總覽</button><button data-tab="days"><i data-ico="calendar"></i>每日紀錄</button><button data-tab="year"><i data-ico="sheet"></i>年度總表</button></nav>
+<div class="control"><button id="sync" class="plain" title="重新讀取雲端資料"><i data-ico="cloud"></i><span id="state">連線中</span></button><button id="new" class="primary" disabled><i data-ico="add"></i>記一筆</button></div>
+</div></header>
+<main class="wrap">
+<div class="context"><h1 id="headline">每月總覽</h1>
+<div class="filters"><div class="period"><button class="plain" id="prev" aria-label="上一期"><i data-ico="prev"></i></button><label><span id="dateText"></span><input aria-label="選擇月份" type="month" id="period" min="2000-01" max="2099-12"></label><button class="plain" id="next" aria-label="下一期"><i data-ico="next"></i></button></div>
+<label class="choice site"><i data-ico="store"></i><select id="venue" aria-label="娛樂城"><option value="">全部娛樂城</option></select></label>
+<button id="download" title="匯出全部紀錄 CSV" aria-label="匯出全部紀錄 CSV" disabled><i data-ico="down"></i><span>匯出</span></button></div></div>
+<div id="warn" role="alert" hidden></div>
+<div id="busy">正在讀取你的私人手帳…</div>
+<div id="body" hidden>
+<section class="top">
+<article class="hero">
+  <div class="hero-line"><span id="heroTitle">本月淨盈虧</span><button class="plain" id="hide" title="隱藏或顯示金額" aria-label="隱藏或顯示金額"><i data-ico="eye"></i></button></div>
+  <div id="total"></div>
+  <div id="compare"></div>
+  <div class="divide"><div><span id="sub1">獲利站合計</span><b id="positive"></b></div><div><span id="sub2">虧損站合計</span><b id="negative"></b></div></div>
+</article>
+<article class="card trend"><div class="section"><h2 id="trendTitle">每月盈虧</h2><div class="key"><span>獲利</span><span>虧損</span></div></div>
+<div id="graph"></div><div class="axis-note" id="chartNote"></div>
+</article>
+</section>
+<div id="overview" class="lower">
+<article class="card list"><div class="section"><h2>娛樂城盈虧 <small id="qty"></small></h2><button data-action="venue" class="text"><i data-ico="add"></i>新增娛樂城</button></div>
+<div id="venues"></div><div class="footnote">點娛樂城名稱可查看明細或修改原月結。</div></article>
+<article class="card planner"><div class="section"><h2>每日盈虧</h2><button class="text" data-tab="days">全部紀錄</button></div><div id="calendar"></div><div class="mini" id="mini"></div></article>
+</div>
+<article id="daily" class="card" hidden><div class="section"><h2>每日紀錄 <small id="records"></small></h2><button class="text" data-action="venue"><i data-ico="add"></i>新增娛樂城</button></div><div id="dayList"></div></article>
+<article id="year" class="card" hidden><div class="section"><h2>年度總表</h2><button data-action="venue" class="text"><i data-ico="add"></i>新增娛樂城</button></div><div id="years"></div><div id="matrix"></div></article>
+<div class="help"><details><summary>原月結與每日紀錄怎麼計算？</summary>
+<p>原表民國 113、114 年只有年度合計，115 年保留逐月合計。沒有明確日期的金額會留在原結餘，日曆以空白表示還沒有逐日紀錄。年度總表可切換年份，點月份金額就能查帳。</p>
+<p>「新增盈虧」會改變月結與年結。「從原結餘拆出」只將已經計入的金額分配到指定日期，不會重複加總。原結餘減去已拆出的紀錄，就是尚未分配的金額。若原表只有年結，拆出後會計入該月，全年合計維持不變。</p>
+<p>手機和電腦以同一個專屬連結開啟，儲存時會自動同步。帳本獨立於 Google 試算表及舊版手帳，日期採台北時間。請保管好專屬連結與桌面配對卡。</p></details><button id="lock" class="text">鎖定手帳</button></div>
+</div></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="section"><h2 id="dialogTitle"></h2><button type="button" class="plain" id="close" aria-label="關閉"><i data-ico="x"></i></button></div><form id="form"><div id="fields"></div><p id="message" role="alert" hidden></p><div class="btns" id="actions"></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</div>
+<script src="./ledger.js"></script>
+<script src="./sync.js"></script>
+<script src="./app.js"></script>
+</body></html>
