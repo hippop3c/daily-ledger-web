@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://ledger-sync-p7t3x.hippop3c.chatgpt.site; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%235742cf'/%3E%3Cpath d='M10 12v13M18 8v13M26 15v10' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='27' r='2' fill='%23c6bcff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=2">
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <div id="account">
@@ -37,7 +37,16 @@
 </section>
 <div id="overview" class="lower">
 <article class="card list"><div class="section"><h2>娛樂城盈虧 <small id="qty"></small></h2><button data-action="venue" class="text"><i data-ico="add"></i>新增娛樂城</button></div>
-<div id="venues"></div><div class="footnote">點娛樂城名稱可查看明細或修改原月結。</div></article>
+<div id="venues"><div class="scroller">
+<table aria-label="各娛樂城盈虧"><thead><tr>
+<th scope="col">娛樂城</th>
+<th scope="col" class="metric"><button class="plain" data-sort="mo">本月淨盈虧<i data-ico="sort"></i></button></th>
+<th scope="col" class="metric"><button class="plain" data-sort="yr">本年累計<i data-ico="sort"></i></button></th>
+<th scope="col" class="metric"><button class="plain" data-sort="all">總累積<i data-ico="sort"></i></button></th>
+<th scope="col">筆數</th><th scope="col" aria-label="記一筆"></th>
+</tr></thead><tbody id="cityRows"></tbody></table>
+</div></div>
+<div class="footnote">點金額欄名可排序。總累積包含所有年份。點娛樂城名稱可查看明細或修改原月結。</div></article>
 <article class="card planner"><div class="section"><h2>每日盈虧</h2><button class="text" data-tab="days">全部紀錄</button></div><div id="calendar"></div><div class="mini" id="mini"></div></article>
 </div>
 <article id="daily" class="card" hidden><div class="section"><h2>每日紀錄 <small id="records"></small></h2><button class="text" data-action="venue"><i data-ico="add"></i>新增娛樂城</button></div><div id="dayList"></div></article>
@@ -53,5 +62,5 @@
 </div>
 <script src="./ledger.js?v=2"></script>
 <script src="./sync.js?v=2"></script>
-<script src="./app.js?v=2"></script>
+<script src="./app.js?v=3"></script>
 </body></html>

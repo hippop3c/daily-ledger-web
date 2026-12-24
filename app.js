@@ -18,7 +18,8 @@ const paths={
 const ico=k=>'<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg></i>';
 document.querySelectorAll('[data-ico]').forEach(e=>e.outerHTML=ico(e.dataset.ico));
 const pad=n=>String(n).padStart(2,'0'),today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
-let book,tab='home',period=today().slice(0,7),site='',signed=1,activeForm,sort='activity',msgTimer,saving=false,reading=false,masked=false;
+let book,tab='home',period=today().slice(0,7),site='',signed=1,activeForm,msgTimer,saving=false,reading=false,masked=false;
+let sortKey='mo',sortDirection='activity';
 const fmt=n=>(Math.abs(n)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const amount=n=>masked?'••••':(n>0?'+':n<0?'−':'')+fmt(n);
 const tone=n=>masked?'':n>0?'pos':n<0?'neg':'';
@@ -69,13 +70,34 @@ function badge(c){
  const [bg,fg]=palette[book.cities.indexOf(c)%palette.length];
  return '<span class="badge" style="--tint:'+bg+';--tone:'+fg+'">'+esc((/^[A-Za-z]/.test(c.name)?c.name.slice(0,2):c.name.slice(0,1)).toUpperCase())+'</span>';
 }
+function nextSort(key){
+ if(key!==sortKey)return 'descending';
+ if(sortDirection==='descending')return 'ascending';
+ if(key==='mo'&&sortDirection==='ascending')return 'activity';
+ return 'descending';
+}
 function byCity(){
- const data=venues().map(c=>({...c,mo:balance(period,c.city),yr:balance(year(),c.city)}));
- const order=sort==='activity'?(a,b)=>Number(b.mo.any)-Number(a.mo.any)||Math.abs(b.mo.n)-Math.abs(a.mo.n):sort==='asc'?(a,b)=>a.mo.n-b.mo.n:(a,b)=>b.mo.n-a.mo.n;
- data.sort(order);
+ const data=venues().map(c=>({c,mo:balance(period,c.city),yr:balance(year(),c.city),all:balance('',c.city)}));
+ data.sort((a,b)=>{
+  const x=a[sortKey],y=b[sortKey];
+  if(x.any!==y.any)return x.any?-1:1;
+  if(sortDirection==='activity')return Math.abs(y.n)-Math.abs(x.n);
+  return sortDirection==='ascending'?x.n-y.n:y.n-x.n;
+ });
  $('qty').textContent=data.length+' 家';
- $('venues').innerHTML='<div class="scroller"><table><thead><tr><th>娛樂城</th><th><button id="sort" class="plain">'+(sort==='activity'?'本月淨盈虧':sort==='asc'?'盈虧由低到高':'盈虧由高到低')+ico('sort')+'</button></th><th>本年累計</th><th>筆數</th><th></th></tr></thead><tbody>'+data.map(c=>'<tr><td><button class="name" data-info="'+c.city+'">'+badge(book.cities.find(x=>x.city===c.city))+esc(c.name)+'</button></td><td>'+(c.mo.any?figure(c.mo.n):'—')+'</td><td>'+(c.yr.any?figure(c.yr.n):'—')+'</td><td>'+c.mo.count+'</td><td><button class="plain pen" data-add="'+c.city+'" title="記一筆" aria-label="在'+esc(c.name)+'記一筆">'+ico('pen')+'</button></td></tr>').join('')+'</tbody></table></div>';
- $('sort').onclick=()=>{sort=sort==='activity'?'desc':sort==='desc'?'asc':'activity';byCity()};
+ $('venues').querySelectorAll('[data-sort]').forEach(button=>{
+  const key=button.dataset.sort,header=button.parentElement;
+  if(key===sortKey)header.setAttribute('aria-sort',sortDirection==='activity'?'other':sortDirection);
+  else header.removeAttribute('aria-sort');
+  const action={descending:'由高到低',ascending:'由低到高',activity:'依盈虧絕對值由大到小'};
+  button.title=button.textContent+' · 點選後'+action[nextSort(key)]+'排序';
+ });
+ const cell=v=>'<td class="metric">'+(v.any?figure(v.n):'—')+'</td>';
+ $('cityRows').innerHTML=data.map(({c,mo,yr,all})=>'<tr>'+
+  '<td><button class="name" data-info="'+c.city+'">'+badge(c)+esc(c.name)+'</button></td>'+
+  cell(mo)+cell(yr)+cell(all)+'<td class="count">'+mo.count+'</td>'+
+  '<td><button class="plain pen" data-add="'+c.city+'" title="記一筆" aria-label="在'+esc(c.name)+'記一筆">'+ico('pen')+'</button></td></tr>'
+ ).join('');
 }
 function calendar(){
  const start=new Date(period+'-01T00:00:00Z').getUTCDay(),len=new Date(Date.UTC(+year(),month(),0)).getUTCDate();
@@ -248,7 +270,11 @@ document.querySelector('.period label').onclick=()=>{try{$('period').showPicker(
 document.addEventListener('click',e=>{
  const d=e.target.closest('button')?.dataset;
  if(!book||!d||saving)return;
- if(d.tab){tab=d.tab;render()}
+ if(d.sort){
+  sortDirection=nextSort(d.sort);sortKey=d.sort;
+  byCity();$('venues').querySelector('.scroller').scrollTop=0;
+ }
+ else if(d.tab){tab=d.tab;render()}
  else if(d.year){period=d.year+period.slice(4);render()}
  else if(d.month||d.goto){period=d.goto||year()+'-'+pad(d.month);if(d.goto!==undefined)site=d.site;tab='home';render();window.scrollTo(0,0)}
  else if(d.action==='venue')newCity();

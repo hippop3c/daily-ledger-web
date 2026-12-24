@@ -53,3 +53,38 @@ form{padding:19px 22px 22px}.field{font-size:.91rem;font-weight:600;display:bloc
  .cell .cal-wide{display:none}.cell .cal-small{display:inline}
  .cell b{font-size:min(.76rem,24cqi)}
 }
+#venues{container-type:inline-size}
+#venues th,#venues td{padding-inline:9px}
+#venues th{padding-block:5px}
+#venues :is(td,th):first-child{padding-left:20px;width:23%}
+#venues :is(td,th):last-child{padding-right:15px;width:46px}
+#venues .metric button{min-height:36px;gap:4px;padding:0 4px;margin-right:-4px;border-radius:7px}
+#venues .metric i svg{width:16px;height:16px}
+#venues th[aria-sort] button{color:var(--purple);background:#ece9ff;font-weight:650}
+#venues th[aria-sort=ascending] i{transform:rotate(180deg)}
+#venues th[aria-sort=other] button{background:transparent;color:var(--sub);font-weight:550}
+#venues .metric button:hover{color:var(--purple);background:var(--pale)}
+@container (max-width:610px){
+ #venues th,#venues td{padding-inline:6px}
+ #venues :is(td,th):first-child{padding-left:12px;width:auto}
+ #venues :is(td,th):last-child{padding-right:10px;width:38px}
+ #venues .badge{display:none}
+ #venues .metric button{gap:2px}
+}
+@container (max-width:515px){
+ #venues table,#venues thead,#venues tbody{display:block}
+ #venues thead{position:sticky;top:0;z-index:2;background:#f7f8fc}
+ #venues tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:0 6px;border-bottom:1px solid #edf0f5}
+ #venues th,#venues td{position:static;border:0;padding:4px;min-width:0}
+ #venues th:not(.metric){position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+ #venues .metric{grid-column:span 2}
+ #venues .metric button{font-size:clamp(.78rem,3.9cqi,.875rem);min-height:38px}
+ #venues td.metric{grid-row:2;padding:0 4px 11px;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.8rem,4cqi,.94rem)}
+ #venues td:first-child{grid-area:1/1/2/5;padding-left:4px}
+ #venues td:last-child{grid-area:1/6/2/7;width:auto;padding-right:2px}
+ #venues .count{grid-area:1/5/2/6;color:var(--sub);font-size:.82rem}
+ #venues .count:after{content:' 筆'}
+ #venues .name{gap:7px;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:38px}
+ #venues .badge{display:inline-grid;width:25px;height:25px;border-radius:8px;font-size:.78rem;flex-shrink:0}
+ #venues .pen{min-height:36px;min-width:36px}
+}
