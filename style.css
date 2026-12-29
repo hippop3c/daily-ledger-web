@@ -53,11 +53,34 @@ form{padding:19px 22px 22px}.field{font-size:.91rem;font-weight:600;display:bloc
  .cell .cal-wide{display:none}.cell .cal-small{display:inline}
  .cell b{font-size:min(.76rem,24cqi)}
 }
+#trendTitle{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0}
+#clearSite{background:#f0edff;color:var(--purple);border:1px solid #e0d9ff;border-radius:20px;padding:3px 9px 3px 12px;font-size:.87rem;min-height:30px;max-width:min(100%,220px);font-weight:650}
+#clearSite span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clearSite:hover{background:#e4dfff}
+#clearSite svg{width:15px;height:15px}
+#calendarTitle,#heroTitle{overflow-wrap:anywhere;min-width:0}
+.scale span{white-space:nowrap}
+@media(max-width:800px){
+ .scale{min-width:53px}
+ .scale span{right:6px}
+}
+.trend .key,.planner .section button,.hero-line button{flex-shrink:0}
+.top{scroll-margin-top:12px}
 #venues{container-type:inline-size}
+#cityRows tr{cursor:pointer}
+#cityRows tr.selected td{background:#f0edff}
+#cityRows tr.selected td:first-child{box-shadow:inset 3px 0 var(--purple)}
+#cityRows .name{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+#cityRows .name span:last-child{min-width:0;max-width:12ch}
+#cityRows .badge{flex-shrink:0}
+#cityRows .name[aria-pressed=true]{color:var(--purple);font-weight:700}
+#cityRows .name[aria-pressed=true] .badge{background:var(--purple);color:white}
+.city-actions{display:flex;align-items:center;justify-content:flex-end;gap:3px;cursor:default}
+.city-actions .text{font-size:.82rem;padding-inline:4px}
 #venues th,#venues td{padding-inline:9px}
 #venues th{padding-block:5px}
 #venues :is(td,th):first-child{padding-left:20px;width:23%}
-#venues :is(td,th):last-child{padding-right:15px;width:46px}
+#venues :is(td,th):last-child{padding-right:12px;width:88px}
 #venues .metric button{min-height:36px;gap:4px;padding:0 4px;margin-right:-4px;border-radius:7px}
 #venues .metric i svg{width:16px;height:16px}
 #venues th[aria-sort] button{color:var(--purple);background:#ece9ff;font-weight:650}
@@ -67,11 +90,11 @@ form{padding:19px 22px 22px}.field{font-size:.91rem;font-weight:600;display:bloc
 @container (max-width:610px){
  #venues th,#venues td{padding-inline:6px}
  #venues :is(td,th):first-child{padding-left:12px;width:auto}
- #venues :is(td,th):last-child{padding-right:10px;width:38px}
+ #venues :is(td,th):last-child{padding-right:7px;width:74px}
  #venues .badge{display:none}
  #venues .metric button{gap:2px}
 }
-@container (max-width:515px){
+@container (max-width:565px){
  #venues table,#venues thead,#venues tbody{display:block}
  #venues thead{position:sticky;top:0;z-index:2;background:#f7f8fc}
  #venues tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:0 6px;border-bottom:1px solid #edf0f5}
@@ -80,11 +103,14 @@ form{padding:19px 22px 22px}.field{font-size:.91rem;font-weight:600;display:bloc
  #venues .metric{grid-column:span 2}
  #venues .metric button{font-size:clamp(.78rem,3.9cqi,.875rem);min-height:38px}
  #venues td.metric{grid-row:2;padding:0 4px 11px;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.8rem,4cqi,.94rem)}
- #venues td:first-child{grid-area:1/1/2/5;padding-left:4px}
- #venues td:last-child{grid-area:1/6/2/7;width:auto;padding-right:2px}
- #venues .count{grid-area:1/5/2/6;color:var(--sub);font-size:.82rem}
+ #venues td:first-child{grid-area:1/1/2/4;padding-left:4px}
+ #venues td:last-child{grid-area:1/5/2/7;width:auto;padding-right:2px}
+ #venues .count{grid-area:1/4/2/5;color:var(--sub);font-size:.82rem}
  #venues .count:after{content:' 筆'}
  #venues .name{gap:7px;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:38px}
  #venues .badge{display:inline-grid;width:25px;height:25px;border-radius:8px;font-size:.78rem;flex-shrink:0}
  #venues .pen{min-height:36px;min-width:36px}
+ #cityRows .name span:last-child{max-width:none}
+ #cityRows tr.selected{box-shadow:inset 3px 0 var(--purple);background:#f0edff}
+ #cityRows tr.selected td,#cityRows tr.selected td:first-child{background:transparent;box-shadow:none}
 }

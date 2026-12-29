@@ -57,7 +57,10 @@ function chart(){
  const cap=Math.max(100,...vals.map(x=>Math.abs(x.n))),factor=10**Math.floor(Math.log10(cap/100));
  const limit=Math.ceil(cap/100/factor*2)/2*factor*100;
  const label=n=>masked?'••':n>=1000000?+(n/1000000).toFixed(1)+'萬':fmt(n);
- $('trendTitle').textContent=year()+' 年每月盈虧';
+ $('chartPeriod').textContent=year()+' 年每月盈虧';
+ $('chartVenue').textContent=name(site);
+ $('clearSite').hidden=!site;
+ $('clearSite').setAttribute('aria-label',site?'取消篩選「'+name(site)+'」，顯示全部娛樂城':'顯示全部娛樂城');
  const scales=[0,25,50,75,100];
  const note=i=>{const v=vals[i];$('chartNote').innerHTML=(i+1)+' 月　'+(v.any?figure(v.n):'尚無紀錄')+'　·　全年 '+figure(balance(year(),site).n)};
  $('graph').innerHTML='<div class="scale">'+scales.map(h=>'<span style="top:'+h+'%">'+(h>50?'−':'')+label(Math.abs((50-h)*limit/50))+'</span>').join('')+'</div><div class="plot">'+scales.map(h=>'<hr class="'+(h===50?'zero':'')+'" style="top:'+h+'%">').join('')+
@@ -77,7 +80,8 @@ function nextSort(key){
  return 'descending';
 }
 function byCity(){
- const data=venues().map(c=>({c,mo:balance(period,c.city),yr:balance(year(),c.city),all:balance('',c.city)}));
+ // This list also switches the chart. Keep the other venues available.
+ const data=book.cities.map(c=>({c,mo:balance(period,c.city),yr:balance(year(),c.city),all:balance('',c.city)}));
  data.sort((a,b)=>{
   const x=a[sortKey],y=b[sortKey];
   if(x.any!==y.any)return x.any?-1:1;
@@ -93,13 +97,24 @@ function byCity(){
   button.title=button.textContent+' · 點選後'+action[nextSort(key)]+'排序';
  });
  const cell=v=>'<td class="metric">'+(v.any?figure(v.n):'—')+'</td>';
- $('cityRows').innerHTML=data.map(({c,mo,yr,all})=>'<tr>'+
-  '<td><button class="name" data-info="'+c.city+'">'+badge(c)+esc(c.name)+'</button></td>'+
+ $('cityRows').innerHTML=data.map(({c,mo,yr,all})=>'<tr data-venue="'+c.city+'">'+
+  '<td><button class="name" data-chart="'+c.city+'" aria-controls="graph total calendar" aria-label="'+esc(c.name)+'">'+badge(c)+'<span>'+esc(c.name)+'</span></button></td>'+
   cell(mo)+cell(yr)+cell(all)+'<td class="count">'+mo.count+'</td>'+
-  '<td><button class="plain pen" data-add="'+c.city+'" title="記一筆" aria-label="在'+esc(c.name)+'記一筆">'+ico('pen')+'</button></td></tr>'
+  '<td><div class="city-actions"><button class="text" data-info="'+c.city+'" aria-label="查看'+esc(c.name)+'明細">明細</button>'+
+  '<button class="plain pen" data-add="'+c.city+'" title="記一筆" aria-label="在'+esc(c.name)+'記一筆">'+ico('pen')+'</button></div></td></tr>'
  ).join('');
+ markCity();
+}
+function markCity(){
+ for(const row of $('cityRows').rows){
+  const selected=site===row.dataset.venue,button=row.querySelector('[data-chart]');
+  row.classList.toggle('selected',selected);
+  button.setAttribute('aria-pressed',String(selected));
+  button.title=selected?'顯示全部娛樂城':'查看'+name(row.dataset.venue)+'的盈虧圖表';
+ }
 }
 function calendar(){
+ $('calendarTitle').textContent=site?name(site)+' · 每日盈虧':'每日盈虧';
  const start=new Date(period+'-01T00:00:00Z').getUTCDay(),len=new Date(Date.UTC(+year(),month(),0)).getUTCDate();
  const compact=(n,narrow)=>{
    if(masked)return '••';
@@ -144,23 +159,34 @@ function annual(){
  }).join('')};
  $('matrix').innerHTML='<div class="scroller"><table><thead><tr><th>娛樂城</th><th>全年淨盈虧</th><th>未分配至月份</th>'+months.map((m,i)=>'<th>'+(i+1)+' 月</th>').join('')+'</tr></thead><tbody>'+cities.map(c=>'<tr><td><button class="name" data-info="'+c.city+'">'+esc(c.name)+'</button></td>'+line(c.city)+'</tr>').join('')+'</tbody><tfoot><tr><td>合計</td>'+line(site)+'</tr></tfoot></table></div><div class="footnote">點選金額可切回該月。只有年度合計的舊帳會列在「未分配至月份」。</div>';
 }
-function render(){
+function render({keepList=false}={}){
  if(!book)return;
+ if(site&&!name(site))site='';
  $('body').hidden=false;$('busy').hidden=true;$('new').disabled=$('download').disabled=false;
  $('venue').innerHTML=options(site,true);$('period').value=period;$('dateText').textContent=human(cut());
  $('headline').textContent={home:'每月總覽',days:'每日紀錄',year:'年度總覽'}[tab];
  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});
  const annualView=tab==='year',v=balance(cut(),site),last=balance(annualView?String(+year()-1):shift(-1),site);
- const vals=venues().map(c=>balance(cut(),c.city).n);
- $('heroTitle').textContent=annualView?'全年淨盈虧':'本月淨盈虧';
+ $('heroTitle').textContent=(site?name(site)+' · ':'')+(annualView?'全年淨盈虧':'本月淨盈虧');
  $('total').textContent=amount(v.n);
  $('compare').textContent=last.any&&v.any?'較上'+(annualView?'年':'月')+'　'+amount(v.n-last.n):v.any?'已記錄 '+v.count+' 筆每日盈虧':'本期尚無紀錄';
- $('positive').textContent=amount(vals.reduce((n,x)=>n+Math.max(0,x),0));
- $('negative').textContent=amount(vals.reduce((n,x)=>n+Math.min(0,x),0));
+ if(site){
+  $('sub1').textContent=annualView?'上年淨盈虧':'本年累計';
+  $('sub2').textContent='總累積';
+  const subtotal=annualView?last:balance(year(),site);
+  $('positive').textContent=subtotal.any?amount(subtotal.n):'—';
+  $('negative').textContent=amount(balance('',site).n);
+ }else{
+  const vals=book.cities.map(c=>balance(cut(),c.city).n);
+  $('sub1').textContent='獲利站合計';
+  $('sub2').textContent='虧損站合計';
+  $('positive').textContent=amount(vals.reduce((n,x)=>n+Math.max(0,x),0));
+  $('negative').textContent=amount(vals.reduce((n,x)=>n+Math.min(0,x),0));
+ }
  $('hide').innerHTML=ico(masked?'off':'eye');
  $('overview').hidden=tab!=='home';$('daily').hidden=tab!=='days';$('year').hidden=!annualView;
  chart();
- if(tab==='home'){byCity();calendar()}else if(tab==='days')daily();else annual();
+ if(tab==='home'){if(keepList)markCity();else byCity();calendar()}else if(tab==='days')daily();else annual();
 }
 
 const dlg=$('dialog');
@@ -264,7 +290,24 @@ $('hide').onclick=()=>{masked=!masked;render()};
 $('sync').onclick=()=>book?refresh(true):openBook();
 $('new').onclick=()=>edit();
 $('period').onchange=()=>{if($('period').validity.valid&&$('period').value){period=$('period').value;render()}};
-$('venue').onchange=()=>{site=$('venue').value;render()};
+function selectVenue(id){
+ site=id;
+ render({keepList:true});
+}
+$('venue').onchange=()=>selectVenue($('venue').value);
+$('clearSite').onclick=()=>{
+ selectVenue('');
+ $('venue').focus({preventScroll:true});
+};
+$('cityRows').onclick=e=>{
+ const row=e.target.closest('tr[data-venue]');
+ if(!row||e.target.closest('.city-actions')||saving)return;
+ const id=row.dataset.venue;
+ selectVenue(site===id?'':id);
+ // On a phone the calendar and table sit below the entire chart.
+ const top=document.querySelector('.top');
+ if(e.detail&&top.getBoundingClientRect().top<0)top.scrollIntoView({block:'start'});
+};
 for(const k of ['next','prev'])$(k).onclick=()=>{const v=shift((k==='next'?1:-1)*(tab==='year'?12:1));if(v>='2000-01'&&v<='2099-12'){period=v;render()}};
 document.querySelector('.period label').onclick=()=>{try{$('period').showPicker()}catch{}};
 document.addEventListener('click',e=>{
