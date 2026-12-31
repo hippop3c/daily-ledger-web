@@ -17,8 +17,10 @@ const paths={
 };
 const ico=k=>'<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg></i>';
 document.querySelectorAll('[data-ico]').forEach(e=>e.outerHTML=ico(e.dataset.ico));
-const pad=n=>String(n).padStart(2,'0'),today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
-let book,tab='home',period=today().slice(0,7),site='',signed=1,activeForm,msgTimer,saving=false,reading=false,masked=false;
+const taipeiOffset=8*3600000,dayMs=86400000;
+const pad=n=>String(n).padStart(2,'0'),today=()=>new Date(Date.now()+taipeiOffset).toISOString().slice(0,10);
+let calendarDay=today(),midnightTimer;
+let book,tab='home',period=calendarDay.slice(0,7),site='',signed=1,activeForm,msgTimer,saving=false,reading=false,masked=false;
 let sortKey='mo',sortDirection='activity';
 const fmt=n=>(Math.abs(n)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const amount=n=>masked?'••••':(n>0?'+':n<0?'−':'')+fmt(n);
@@ -37,13 +39,37 @@ function balance(p,c){
 const year=()=>period.slice(0,4),month=()=>+period.slice(5),cut=()=>tab==='year'?year():period;
 const shift=k=>new Date(Date.UTC(+year(),month()-1+k,1)).toISOString().slice(0,7);
 const human=p=>p.length===4?p+' 年':p.slice(0,4)+' 年 '+Number(p.slice(5))+' 月';
-const firstDate=()=>period===today().slice(0,7)?today():period+'-01';
+function firstDate(){
+ rollCalendar();
+ return period===calendarDay.slice(0,7)?calendarDay:period+'-01';
+}
+// Dates are independent of cloud revisions. Follow the current period only,
+// leaving a historical view or a form opened before midnight intact.
+function rollCalendar(){
+ const next=today();
+ if(next===calendarDay||$('dialog').open||saving)return false;
+ const oldMonth=calendarDay.slice(0,7),oldYear=calendarDay.slice(0,4);
+ calendarDay=next;
+ if(period===oldMonth||(tab==='year'&&year()===oldYear&&year()!==next.slice(0,4))){
+  period=next.slice(0,7);
+ }
+ if(book)render();
+ return true;
+}
+function scheduleMidnight(){
+ clearTimeout(midnightTimer);
+ midnightTimer=setTimeout(()=>{
+  if(!document.hidden)update();
+  scheduleMidnight();
+ },dayMs-(Date.now()+taipeiOffset)%dayMs);
+}
 function announce(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('toast').hidden=true,3000)}
 function warning(s=''){$('warn').textContent=s;$('warn').hidden=!s;$('sync').classList.toggle('bad',!!s);$('state').textContent=s?'重新連線':'已同步'}
 const sync=LedgerSync;
 let checkOnClose=false;
 const api=op=>op?sync.save(book,op):sync.read(book);
 async function refresh(manual=false){
+ rollCalendar();
  if(!book||!sync||reading||saving||$('dialog').open)return;
  reading=true;if(manual)$('state').textContent='同步中';
  try{
@@ -131,7 +157,7 @@ function calendar(){
    const ds=period+'-'+pad(d),a=rows(ds,site),n=sum(a),label=ds+' '+(a.length?amount(n):'新增紀錄');
    const wide=a.length?compact(n,false):'',small=a.length?compact(n,true):'';
    const value=wide===small?wide:'<span class="cal-wide">'+wide+'</span><span class="cal-small">'+small+'</span>';
-   html+='<button class="cell '+tone(n)+(today()===ds?' today':'')+'" data-date="'+ds+'" title="'+label+'" aria-label="'+label+'"><span>'+d+'</span><b>'+value+'</b></button>';
+   html+='<button class="cell '+tone(n)+(calendarDay===ds?' today':'')+'" data-date="'+ds+'" title="'+label+'" aria-label="'+label+'"><span>'+d+'</span><b>'+value+'</b></button>';
  }
  $('calendar').innerHTML=html;
  const b=balance(period,site);
@@ -151,7 +177,7 @@ function daily(){
 }
 function annual(){
  const months=Array.from({length:12},(_,i)=>year()+'-'+pad(i+1)),cities=venues();
- const years=[...new Set([...book.bases,...book.rows].map(r=>r.date.slice(0,4)).concat(year()))].sort();
+ const years=[...new Set([...book.bases,...book.rows].map(r=>r.date.slice(0,4)).concat(year(),calendarDay.slice(0,4)))].sort();
  $('years').innerHTML='<div class="alltime">歷年累計 '+figure(balance('',site).n)+'</div>'+years.map(y=>'<button data-year="'+y+'" class="'+(y===year()?'chosen':'')+'">'+y+' 年（民國 '+(+y-1911)+'） '+figure(balance(y,site).n)+'</button>').join('');
  const line=c=>{const v=balance(year(),c);return '<td>'+figure(v.n)+'</td><td>'+figure(v.residue-months.reduce((a,m)=>a+balance(m,c).residue,0))+'</td>'+months.map(m=>{
    const b=balance(m,c);
@@ -284,7 +310,10 @@ $('form').onsubmit=async e=>{
  finally{saving=false;dlg.querySelectorAll('button,input,select').forEach(b=>b.disabled=false);if($('allocated'))modeSelect()}
 };
 dlg.oncancel=e=>{if(saving)e.preventDefault()};
-dlg.onclose=()=>{if(checkOnClose){checkOnClose=false;refresh(true)}};
+dlg.onclose=()=>{
+ if(checkOnClose){checkOnClose=false;refresh(true)}
+ else if(rollCalendar()&&navigator.onLine)refresh();
+};
 $('close').onclick=()=>{if(!saving)dlg.close()};
 $('hide').onclick=()=>{masked=!masked;render()};
 $('sync').onclick=()=>book?refresh(true):openBook();
@@ -347,7 +376,9 @@ async function openBook(){
  $('busy').hidden=false;
  $('state').textContent='連線中';
  try{
-  book=await sync.read();
+  const initial=await sync.read();
+  rollCalendar();
+  book=initial;
   render();warning();
  }catch(e){
   book=undefined;
@@ -355,11 +386,16 @@ async function openBook(){
   $('busy').hidden=true;
  }finally{reading=false}
 }
-const update=()=>book?refresh():openBook();
+function update(){
+ if(!navigator.onLine){rollCalendar();return}
+ return book?refresh():openBook();
+}
 window.addEventListener('focus',update);
+window.addEventListener('pageshow',e=>{if(e.persisted)update()});
 window.addEventListener('online',update);
 window.addEventListener('offline',()=>warning('網路已中斷。重新連線後再儲存。'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
-setInterval(()=>{if(!document.hidden&&navigator.onLine)update()},15000);
+setInterval(()=>{if(!document.hidden)update()},15000);
+scheduleMidnight();
 openBook();
 })();
